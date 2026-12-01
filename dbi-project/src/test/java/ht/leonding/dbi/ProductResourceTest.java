@@ -1,4 +1,4 @@
-package ht.leonding.dbi;
+package ht.leonding.dbi.api;
 
 import ht.leonding.dbi.model.product.bouquet.BouquetItemRequest;
 import ht.leonding.dbi.model.product.bouquet.CreateBouquetRequest;
@@ -14,6 +14,7 @@ import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.greaterThan;
@@ -112,7 +113,6 @@ class ProductResourceTest {
         String bouquetName = unique("Bouquet");
         CreateBouquetRequest request = new CreateBouquetRequest(
                 bouquetName,
-                new BigDecimal("24.00"),
                 true,
                 List.of(new BouquetItemRequest(flowerId, 2)));
 
@@ -134,11 +134,44 @@ class ProductResourceTest {
     }
 
     @Test
+    void createBouquetCalculatesPriceOnTheServer() {
+        long roseId = createFlower(unique("Rose"));      // 10.00 each
+        long tulipId = createFlower(unique("Tulip"));    // 10.00 each
+
+        given()
+                .contentType("application/json")
+                .body(new CreateBouquetRequest(
+                        unique("Bouquet"),
+                        false,
+                        List.of(new BouquetItemRequest(roseId, 2), new BouquetItemRequest(tulipId, 3))))
+                .when().post("/api/products/bouquets")
+                .then()
+                .statusCode(201)
+                .body("price", equalTo(50.0f));          // 2 * 10.00 + 3 * 10.00
+    }
+
+    @Test
+    void createBouquetIgnoresAPriceSentByTheClient() {
+        long flowerId = createFlower(unique("Daisy"));   // 10.00 each
+
+        given()
+                .contentType("application/json")
+                .body(Map.of(
+                        "name", unique("Bouquet"),
+                        "price", new BigDecimal("0.01"),
+                        "template", false,
+                        "items", List.of(Map.of("flowerId", flowerId, "quantity", 2))))
+                .when().post("/api/products/bouquets")
+                .then()
+                .statusCode(201)
+                .body("price", equalTo(20.0f));
+    }
+
+    @Test
     void createBouquetWithDuplicateFlowerReturns400() {
         long flowerId = createFlower(unique("Orchid"));
         CreateBouquetRequest request = new CreateBouquetRequest(
                 unique("Bouquet"),
-                new BigDecimal("30.00"),
                 false,
                 List.of(new BouquetItemRequest(flowerId, 1), new BouquetItemRequest(flowerId, 2)));
 
@@ -153,7 +186,6 @@ class ProductResourceTest {
     void createBouquetWithUnknownFlowerReturns404() {
         CreateBouquetRequest request = new CreateBouquetRequest(
                 unique("Bouquet"),
-                new BigDecimal("30.00"),
                 false,
                 List.of(new BouquetItemRequest(Long.MAX_VALUE, 1)));
 
@@ -175,7 +207,6 @@ class ProductResourceTest {
 
         CreateBouquetRequest request = new CreateBouquetRequest(
                 unique("Bouquet"),
-                new BigDecimal("30.00"),
                 false,
                 List.of(new BouquetItemRequest(flowerId, 1)));
 
@@ -184,6 +215,22 @@ class ProductResourceTest {
                 .body(request)
                 .when().post("/api/products/bouquets")
                 .then().statusCode(409);
+    }
+
+    @Test
+    void createBouquetWithMoreFlowersThanInStockReturns409() {
+        long flowerId = createFlower(unique("Peony"));   // stock 5
+
+        given()
+                .contentType("application/json")
+                .body(new CreateBouquetRequest(
+                        unique("Bouquet"),
+                        false,
+                        List.of(new BouquetItemRequest(flowerId, 6))))
+                .when().post("/api/products/bouquets")
+                .then()
+                .statusCode(409)
+                .body("message", containsString("Not enough stock"));
     }
 
     private static long createFlower(String name) {

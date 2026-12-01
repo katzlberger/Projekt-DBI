@@ -1,5 +1,8 @@
 package ht.leonding.dbi.workload.product;
 
+import ht.leonding.dbi.error.ConflictException;
+import ht.leonding.dbi.error.InvalidRequestException;
+import ht.leonding.dbi.error.NotFoundException;
 import ht.leonding.dbi.model.product.BestSellerDTO;
 import ht.leonding.dbi.model.product.UpdateProductRequest;
 import ht.leonding.dbi.model.product.accessory.AccessoryDTO;
@@ -13,13 +16,10 @@ import ht.leonding.dbi.workload.product.accessory.Accessory;
 import ht.leonding.dbi.workload.product.bouquet.Bouquet;
 import ht.leonding.dbi.workload.product.flower.Flower;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.persistence.OptimisticLockException;
 import jakarta.transaction.Transactional;
-import jakarta.ws.rs.BadRequestException;
-import jakarta.ws.rs.NotFoundException;
-import jakarta.ws.rs.WebApplicationException;
-import jakarta.ws.rs.core.Response;
-import org.hibernate.StaleObjectStateException;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
@@ -40,16 +40,19 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
+    @Transactional
     public List<Object> listProducts(String type, Boolean active) {
         return productRepository.findAll(resolveType(type), active).stream().map(productMapper::toDTO).toList();
     }
 
     @Override
+    @Transactional
     public Object getProduct(Long productId) {
         return productMapper.toDTO(find(productId));
     }
 
     @Override
+    @Transactional
     public List<FlowerDTO> listAvailableFlowers(String color, boolean availableOnly) {
         return productRepository.findFlowers(color, availableOnly).stream().map(productMapper::toFlowerDTO).toList();
     }
@@ -89,25 +92,35 @@ public class ProductServiceImpl implements ProductService {
         Set<Long> ids = new HashSet<>();
         for (BouquetItemRequest item : request.items()) {
             if (!ids.add(item.flowerId())) {
-                throw new BadRequestException("Blume " + item.flowerId() + " kommt mehrfach vor");
+                throw new InvalidRequestException("Flower " + item.flowerId() + " appears more than once");
             }
         }
         Map<Long, Flower> flowers = productRepository.findFlowersByIds(ids).stream()
                 .collect(Collectors.toMap(Flower::getId, Function.identity()));
-        for (Long id : ids) {
-            Flower f = flowers.get(id);
-            if (f == null) throw new NotFoundException("Blume " + id + " nicht gefunden");
-            if (!f.isActive()) throw conflict("Blume " + id + " ist deaktiviert");
-        }
-        Bouquet b = new Bouquet();
-        b.setName(request.name());
-        b.setPrice(request.price());
-        b.setTemplate(request.template());
+
+        Bouquet bouquet = new Bouquet();
+        bouquet.setName(request.name());
+        bouquet.setTemplate(request.template());
+
+        BigDecimal price = BigDecimal.ZERO;
         for (BouquetItemRequest item : request.items()) {
-            b.addItem(flowers.get(item.flowerId()), item.quantity());
+            Flower flower = flowers.get(item.flowerId());
+            if (flower == null) {
+                throw new NotFoundException("Flower " + item.flowerId() + " not found");
+            }
+            if (!flower.isActive()) {
+                throw new ConflictException("Flower " + item.flowerId() + " is deactivated");
+            }
+            if (item.quantity() > flower.getStock()) {
+                throw new ConflictException("Not enough stock for " + flower.getName());
+            }
+            bouquet.addItem(flower, item.quantity());
+            price = price.add(flower.getPrice().multiply(BigDecimal.valueOf(item.quantity())));
         }
-        productRepository.persist(b);
-        return productMapper.toBouquetDTO(b);
+        bouquet.setPrice(price);
+
+        productRepository.persist(bouquet);
+        return productMapper.toBouquetDTO(bouquet);
     }
 
     @Override
@@ -133,8 +146,8 @@ public class ProductServiceImpl implements ProductService {
         p.setPrice(request.price());
         try {
             productRepository.flush();
-        } catch (StaleObjectStateException e) {
-            throw new WebApplicationException("Produkt wurde zwischenzeitlich geändert", Response.Status.CONFLICT);
+        } catch (OptimisticLockException e) {
+            throw new ConflictException("Product was changed in the meantime, please reload");
         }
         return productMapper.toDTO(p);
     }
@@ -152,10 +165,10 @@ public class ProductServiceImpl implements ProductService {
     public void deleteProduct(Long productId) {
         Product p = find(productId);
         if (productRepository.isReferencedByOrderLine(productId)) {
-            throw conflict("Produkt " + productId + " ist in Bestellungen enthalten, bitte deaktivieren");
+            throw new ConflictException("Product " + productId + " is part of orders, please deactivate it instead");
         }
         if (p instanceof Flower && productRepository.isFlowerUsedInBouquet(productId)) {
-            throw conflict("Blume " + productId + " wird in Bouquets verwendet");
+            throw new ConflictException("Flower " + productId + " is used in bouquets");
         }
         productRepository.remove(p);
     }
@@ -163,26 +176,23 @@ public class ProductServiceImpl implements ProductService {
     @Override
     public List<BestSellerDTO> findBestSellingProducts(LocalDate from, LocalDate to, long minimumQuantity) {
         if (from == null || to == null || from.isAfter(to)) {
-            throw new BadRequestException("Ungültiger Zeitraum");
+            throw new InvalidRequestException("Invalid period");
         }
         if (minimumQuantity < 1) {
-            throw new BadRequestException("minimumQuantity muss mindestens 1 sein");
+            throw new InvalidRequestException("minimumQuantity must be at least 1");
         }
-        return productRepository.findBestSellingProducts(from.atStartOfDay(), to.plusDays(1).atStartOfDay(), minimumQuantity);
+        return productRepository.findBestSellingProducts(
+                from.atStartOfDay(), to.plusDays(1).atStartOfDay(), minimumQuantity);
     }
 
-    private BadRequestException badFields(Product product) {
-        return new BadRequestException("Update-Felder passen nicht zum Produkttyp "
+    private InvalidRequestException badFields(Product product) {
+        return new InvalidRequestException("Update fields do not match product type "
                 + product.getClass().getSimpleName());
-    }
-
-    private WebApplicationException conflict(String message) {
-        return new WebApplicationException(message, Response.Status.CONFLICT);
     }
 
     private Product find(Long id) {
         Product p = productRepository.findById(id);
-        if (p == null) throw new NotFoundException("Produkt " + id + " nicht gefunden");
+        if (p == null) throw new NotFoundException("Product " + id + " not found");
         return p;
     }
 
@@ -192,7 +202,7 @@ public class ProductServiceImpl implements ProductService {
             case "FLOWER" -> Flower.class;
             case "ACCESSORY" -> Accessory.class;
             case "BOUQUET" -> Bouquet.class;
-            default -> throw new BadRequestException("Unbekannter Produkttyp: " + type);
+            default -> throw new InvalidRequestException("Unknown product type: " + type);
         };
     }
 }

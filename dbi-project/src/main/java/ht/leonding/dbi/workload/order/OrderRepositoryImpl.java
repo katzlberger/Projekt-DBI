@@ -1,8 +1,5 @@
 package ht.leonding.dbi.workload.order;
 
-import ht.leonding.dbi.workload.customer.Customer;
-import ht.leonding.dbi.workload.customer.address.Address;
-import ht.leonding.dbi.workload.order.OrderStatus;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
@@ -30,6 +27,11 @@ public class OrderRepositoryImpl implements OrderRepository {
     }
 
     @Override
+    public void flush() {
+        em.flush();
+    }
+
+    @Override
     public Order findByIdWithDetails(Long id) {
         return em.createQuery(
                         "select distinct o from Order o "
@@ -47,14 +49,18 @@ public class OrderRepositoryImpl implements OrderRepository {
     }
 
     @Override
-    public List<Order> search(Long customerId, OrderStatus status, LocalDateTime from, LocalDateTime toExclusive) {
+    public List<Order> search(Long customerId, String email, OrderStatus status,
+                              LocalDateTime from, LocalDateTime toExclusive) {
         StringBuilder jpql = new StringBuilder(
                 "select distinct o from Order o "
-                        + "join fetch o.customer "
+                        + "join fetch o.customer c "
+                        + "left join fetch o.deliveryAddress "
+                        + "left join fetch o.payment "
                         + "left join fetch o.lines l "
                         + "left join fetch l.product "
                         + "where 1 = 1");
-        if (customerId != null) jpql.append(" and o.customer.id = :customerId");
+        if (customerId != null) jpql.append(" and c.id = :customerId");
+        if (email != null) jpql.append(" and c.email = :email");
         if (status != null) jpql.append(" and o.status = :status");
         if (from != null) jpql.append(" and o.orderDate >= :from");
         if (toExclusive != null) jpql.append(" and o.orderDate < :to");
@@ -62,19 +68,10 @@ public class OrderRepositoryImpl implements OrderRepository {
 
         TypedQuery<Order> query = em.createQuery(jpql.toString(), Order.class);
         if (customerId != null) query.setParameter("customerId", customerId);
+        if (email != null) query.setParameter("email", email);
         if (status != null) query.setParameter("status", status);
         if (from != null) query.setParameter("from", from);
         if (toExclusive != null) query.setParameter("to", toExclusive);
         return query.getResultList();
-    }
-
-    @Override
-    public Customer findCustomer(Long customerId) {
-        return em.find(Customer.class, customerId);
-    }
-
-    @Override
-    public Address findAddress(Long addressId) {
-        return em.find(Address.class, addressId);
     }
 }

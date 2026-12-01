@@ -1,4 +1,7 @@
 package ht.leonding.dbi.workload.product.flower;
+
+import ht.leonding.dbi.error.ConflictException;
+import ht.leonding.dbi.error.InvalidRequestException;
 import ht.leonding.dbi.workload.product.Product;
 import jakarta.persistence.*;
 
@@ -42,10 +45,19 @@ public class Flower extends Product {
     }
 
     public void decreaseStock(int quantity) {
+        if (quantity < 1) {
+            throw new InvalidRequestException("Quantity must be at least 1");
+        }
+        if (stock < quantity) {
+            throw new ConflictException("Not enough stock for " + getName());
+        }
         this.stock -= quantity;
     }
 
     public void increaseStock(int quantity) {
+        if (quantity < 1) {
+            throw new InvalidRequestException("Quantity must be at least 1");
+        }
         this.stock += quantity;
     }
 }

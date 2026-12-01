@@ -1,5 +1,6 @@
 package ht.leonding.dbi.api;
 
+import ht.leonding.dbi.error.ConflictException;
 import ht.leonding.dbi.error.DomainException;
 import ht.leonding.dbi.error.DuplicateException;
 import ht.leonding.dbi.error.InvalidRequestException;
@@ -20,6 +21,7 @@ public class DomainExceptionMapper implements ExceptionMapper<DomainException> {
             case NotFoundException _ -> Response.Status.NOT_FOUND;
             case DuplicateException _ -> Response.Status.BAD_REQUEST;
             case InvalidRequestException _ -> Response.Status.BAD_REQUEST;
+            case ConflictException _ -> Response.Status.CONFLICT;
         };
         return Response.status(status)
                 .type(MediaType.APPLICATION_JSON)

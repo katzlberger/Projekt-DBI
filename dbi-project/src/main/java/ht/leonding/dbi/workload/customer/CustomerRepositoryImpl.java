@@ -3,17 +3,14 @@ package ht.leonding.dbi.workload.customer;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.persistence.EntityManager;
 
-import java.util.List;
-
 @ApplicationScoped
-public class CustomerRepositoryImpl implements CustomerRepository{
+public class CustomerRepositoryImpl implements CustomerRepository {
 
     private final EntityManager em;
 
     public CustomerRepositoryImpl(EntityManager em) {
         this.em = em;
     }
-
 
     @Override
     public Customer findById(Long id) {
@@ -29,10 +26,13 @@ public class CustomerRepositoryImpl implements CustomerRepository{
                 .orElse(null);
     }
 
-
     @Override
     public void add(Customer customer) {
         em.persist(customer);
     }
 
+    @Override
+    public void flush() {
+        em.flush();
+    }
 }

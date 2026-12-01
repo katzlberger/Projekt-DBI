@@ -1,22 +1,20 @@
 package ht.leonding.dbi.model.product;
 
 import ht.leonding.dbi.workload.product.accessory.AccessoryType;
-import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 
-public record UpdateProductRequest
-    (@NotBlank
-    String name,
-    @NotNull
-    @DecimalMin("0.00")
-    BigDecimal price,
-    String color,
-    @PositiveOrZero
-    Integer stock,
-    AccessoryType accessoryType,
-    Boolean template)
-{}
+public record UpdateProductRequest(
+        @NotBlank @Size(max = 100) String name,
+        @NotNull @Positive BigDecimal price,
+        String color,
+        @Min(0) Integer stock,
+        AccessoryType accessoryType,
+        Boolean template
+) {
+}
