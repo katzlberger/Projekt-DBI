@@ -10,9 +10,9 @@ insert into flower_shop.address (id, street, city, zip, customer_id) values (1, 
 insert into flower_shop.address (id, street, city, zip, customer_id) values (2, 'Beispielgasse 4', 'Linz', '4040', 2);
 
 -- Products (abstract base with JOINED inheritance: flower / accessory / bouquet)
--- ids 1-3 are intentionally unused (the old Sonnenblume / Tulpe / Stiefmütterchen were removed)
+-- ids 1-3 are intentionally unused (the old Sonnenblume / Tulpe / Stiefmuetterchen were removed)
 insert into flower_shop.product (id, name, price, active, version) values (4, 'Blumenvase', 19.90, true, 0);
-insert into flower_shop.product (id, name, price, active, version) values (5, 'Geburtstagsstrauß', 45.00, true, 0);
+insert into flower_shop.product (id, name, price, active, version) values (5, 'Birthday Bouquet', 45.00, true, 0);
 
 insert into flower_shop.product (id, name, price, active, version) values (6, 'Red Rose', 3.50, true, 0);
 insert into flower_shop.product (id, name, price, active, version) values (7, 'White Rose', 3.50, true, 0);
@@ -35,6 +35,14 @@ insert into flower_shop.product (id, name, price, active, version) values (21, '
 insert into flower_shop.product (id, name, price, active, version) values (22, 'Satin Ribbon White', 2.50, true, 0);
 insert into flower_shop.product (id, name, price, active, version) values (23, 'Jute Ribbon Natural', 2.90, true, 0);
 insert into flower_shop.product (id, name, price, active, version) values (24, 'Velvet Ribbon Blush', 4.20, true, 0);
+
+-- More bouquet templates
+insert into flower_shop.product (id, name, price, active, version) values (25, 'Romantic Garden', 39.20, true, 0);
+insert into flower_shop.product (id, name, price, active, version) values (26, 'Spring Meadow', 30.60, true, 0);
+insert into flower_shop.product (id, name, price, active, version) values (27, 'Sunset Glow', 52.70, true, 0);
+insert into flower_shop.product (id, name, price, active, version) values (28, 'Pure White', 37.70, true, 0);
+insert into flower_shop.product (id, name, price, active, version) values (29, 'Lavender Dreams', 30.90, true, 0);
+insert into flower_shop.product (id, name, price, active, version) values (30, 'Little Sunshine', 12.60, true, 0);
 
 -- Flowers (specialization of product, stock of stems)
 insert into flower_shop.flower (id, color, stock) values (6, 'RED', 60);
@@ -61,7 +69,7 @@ insert into flower_shop.accessory (id, type) values (23, 'RIBBON');
 insert into flower_shop.accessory (id, type) values (24, 'RIBBON');
 
 -- Bouquets (specialization of product, template flag) with bouquet items (composite key)
--- Geburtstagsstrauß: 5 Red Rose + 2 Pink Peony + 2 White Lily + 1 Purple Sweet Pea + 2 Baby's Breath + 1 Feverfew = 45.00
+-- Birthday Bouquet: 5 Red Rose + 2 Pink Peony + 2 White Lily + 1 Purple Sweet Pea + 2 Baby's Breath + 1 Feverfew = 45.00
 insert into flower_shop.bouquet (id, template) values (5, true);
 insert into flower_shop.bouquet_item (bouquet_id, flower_id, quantity) values (5, 6, 5);
 insert into flower_shop.bouquet_item (bouquet_id, flower_id, quantity) values (5, 8, 2);
@@ -69,6 +77,43 @@ insert into flower_shop.bouquet_item (bouquet_id, flower_id, quantity) values (5
 insert into flower_shop.bouquet_item (bouquet_id, flower_id, quantity) values (5, 14, 1);
 insert into flower_shop.bouquet_item (bouquet_id, flower_id, quantity) values (5, 16, 2);
 insert into flower_shop.bouquet_item (bouquet_id, flower_id, quantity) values (5, 17, 1);
+
+-- Romantic Garden: 5 Baby's Breath + 3 Pink Peony + 2 Red Rose + 2 White Rose = 39.20
+insert into flower_shop.bouquet (id, template) values (25, true);
+insert into flower_shop.bouquet_item (bouquet_id, flower_id, quantity) values (25, 16, 5);
+insert into flower_shop.bouquet_item (bouquet_id, flower_id, quantity) values (25, 8, 3);
+insert into flower_shop.bouquet_item (bouquet_id, flower_id, quantity) values (25, 6, 2);
+insert into flower_shop.bouquet_item (bouquet_id, flower_id, quantity) values (25, 7, 2);
+-- Spring Meadow: 6 Yellow Tulip + 4 Pink Tulip + 3 Feverfew + 2 Baby's Breath = 30.60
+insert into flower_shop.bouquet (id, template) values (26, true);
+insert into flower_shop.bouquet_item (bouquet_id, flower_id, quantity) values (26, 10, 6);
+insert into flower_shop.bouquet_item (bouquet_id, flower_id, quantity) values (26, 11, 4);
+insert into flower_shop.bouquet_item (bouquet_id, flower_id, quantity) values (26, 17, 3);
+insert into flower_shop.bouquet_item (bouquet_id, flower_id, quantity) values (26, 16, 2);
+-- Sunset Glow: 4 Coral Peony + 3 Orange Lily + 3 Red Rose + 2 Baby's Breath = 52.70
+insert into flower_shop.bouquet (id, template) values (27, true);
+insert into flower_shop.bouquet_item (bouquet_id, flower_id, quantity) values (27, 9, 4);
+insert into flower_shop.bouquet_item (bouquet_id, flower_id, quantity) values (27, 13, 3);
+insert into flower_shop.bouquet_item (bouquet_id, flower_id, quantity) values (27, 6, 3);
+insert into flower_shop.bouquet_item (bouquet_id, flower_id, quantity) values (27, 16, 2);
+-- Pure White: 4 White Rose + 3 White Lily + 4 Feverfew + 3 Baby's Breath = 37.70
+insert into flower_shop.bouquet (id, template) values (28, true);
+insert into flower_shop.bouquet_item (bouquet_id, flower_id, quantity) values (28, 7, 4);
+insert into flower_shop.bouquet_item (bouquet_id, flower_id, quantity) values (28, 12, 3);
+insert into flower_shop.bouquet_item (bouquet_id, flower_id, quantity) values (28, 17, 4);
+insert into flower_shop.bouquet_item (bouquet_id, flower_id, quantity) values (28, 16, 3);
+-- Lavender Dreams: 5 Purple Sweet Pea + 4 Pink Sweet Pea + 3 Pink Tulip + 3 Feverfew + 2 Baby's Breath = 30.90
+insert into flower_shop.bouquet (id, template) values (29, true);
+insert into flower_shop.bouquet_item (bouquet_id, flower_id, quantity) values (29, 14, 5);
+insert into flower_shop.bouquet_item (bouquet_id, flower_id, quantity) values (29, 15, 4);
+insert into flower_shop.bouquet_item (bouquet_id, flower_id, quantity) values (29, 11, 3);
+insert into flower_shop.bouquet_item (bouquet_id, flower_id, quantity) values (29, 17, 3);
+insert into flower_shop.bouquet_item (bouquet_id, flower_id, quantity) values (29, 16, 2);
+-- Little Sunshine: 3 Yellow Tulip + 2 Feverfew + 2 Baby's Breath = 12.60
+insert into flower_shop.bouquet (id, template) values (30, true);
+insert into flower_shop.bouquet_item (bouquet_id, flower_id, quantity) values (30, 10, 3);
+insert into flower_shop.bouquet_item (bouquet_id, flower_id, quantity) values (30, 17, 2);
+insert into flower_shop.bouquet_item (bouquet_id, flower_id, quantity) values (30, 16, 2);
 
 -- Orders with lines and payments
 -- order 1: 2 x Yellow Tulip (2 x 2.40 = 4.80)
@@ -84,7 +129,7 @@ insert into flower_shop.order_line (id, order_id, product_id, quantity, unit_pri
 -- Reset sequences so that runtime-generated ids do not collide with the seed data
 alter sequence flower_shop.customer_seq restart with 3;
 alter sequence flower_shop.address_seq restart with 3;
-alter sequence flower_shop.product_seq restart with 25;
+alter sequence flower_shop.product_seq restart with 31;
 alter sequence flower_shop.orders_seq restart with 3;
 alter sequence flower_shop.order_line_seq restart with 3;
 alter sequence flower_shop.payment_seq restart with 3;
