@@ -4,77 +4,98 @@ import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/api.service';
 import { errorMessage } from '../../core/error';
 import { Order, OrderStatus } from '../../core/models';
+import { ReportsComponent } from './reports.component';
 
-/** The shop's own view: book cash payments and move orders along. No login (guest-only project). */
+/** The shop's own view: book cash payments, move orders along and look at reports. No login (guest-only project). */
 @Component({
   selector: 'app-admin',
   standalone: true,
-  imports: [FormsModule, CurrencyPipe, DatePipe],
+  imports: [FormsModule, CurrencyPipe, DatePipe, ReportsComponent],
   template: `
     <header class="page-head">
       <div>
-        <h1>Shop orders</h1>
-        <p class="muted">Book cash payments and move orders along.</p>
+        <h1>Shop</h1>
+        <p class="muted">Orders and reports.</p>
       </div>
-      <button type="button" class="btn ghost small" (click)="load()">Refresh</button>
+      @if (tab() === 'orders') {
+        <button type="button" class="btn ghost small" (click)="load()">Refresh</button>
+      }
     </header>
 
-    <div class="chips">
-      <button type="button" class="chip" [class.active]="status() === 'ALL'" (click)="filter('ALL')">All</button>
-      @for (s of statuses; track s) {
-        <button type="button" class="chip" [class.active]="status() === s" (click)="filter(s)">{{ s }}</button>
-      }
-    </div>
+    <nav class="tabs">
+      <button type="button" class="tab" [class.active]="tab() === 'orders'" (click)="tab.set('orders')">Orders</button>
+      <button type="button" class="tab" [class.active]="tab() === 'reports'" (click)="tab.set('reports')">Reports</button>
+    </nav>
 
-    @if (error(); as e) { <div class="alert error">{{ e }}</div> }
+    @if (tab() === 'reports') {
 
-    <div class="grid">
-      @for (o of orders(); track o.id) {
-        <article class="order">
-          <div class="head">
-            <strong class="id">#{{ o.id }}</strong>
-            <span [class]="'status ' + o.status">{{ o.status }}</span>
-            <strong class="total">{{ o.totalPrice | currency:'EUR' }}</strong>
-          </div>
+      <app-reports/>
 
-          <p class="when">
-            {{ o.fulfillmentType === 'PICKUP' ? 'Pick-up' : 'Delivery' }} · {{ o.deliveryDate | date:'mediumDate' }}
-            @if (o.payment; as p) {
-              <span class="muted"> · {{ p.method === 'CARD' ? 'Card' : 'Cash' }}, {{ p.status === 'PAID' ? 'paid' : 'not paid yet' }}</span>
-            }
-          </p>
+    } @else {
 
-          <ul class="lines">
-            @for (l of o.lines; track l.id) { <li>{{ l.quantity }}× {{ l.productName }}</li> }
-          </ul>
+      <div class="chips">
+        <button type="button" class="chip" [class.active]="status() === 'ALL'" (click)="filter('ALL')">All</button>
+        @for (s of statuses; track s) {
+          <button type="button" class="chip" [class.active]="status() === s" (click)="filter(s)">{{ s }}</button>
+        }
+      </div>
 
-          @if ((o.payment?.method === 'CASH' && o.payment?.status === 'PENDING' && o.status === 'NEW') || o.status === 'PAID' || o.status === 'READY') {
-            <div class="actions">
-              @if (o.payment?.method === 'CASH' && o.payment?.status === 'PENDING' && o.status === 'NEW') {
-                <input type="number" min="0" step="0.01" placeholder="Cash given" [name]="'cash' + o.id"
-                       [ngModel]="given()[o.id]" (ngModelChange)="setGiven(o.id, $event)">
-                <button type="button" class="btn small" (click)="payCash(o)">Book cash payment</button>
-              }
-              @if (o.status === 'PAID') {
-                <button type="button" class="btn small" (click)="move(o, 'READY')">Mark ready</button>
-              }
-              @if (o.status === 'READY') {
-                <button type="button" class="btn small" (click)="move(o, 'COMPLETED')">Mark completed</button>
-              }
+      @if (error(); as e) { <div class="alert error">{{ e }}</div> }
+
+      <div class="grid">
+        @for (o of orders(); track o.id) {
+          <article class="order">
+            <div class="head">
+              <strong class="id">#{{ o.id }}</strong>
+              <span [class]="'status ' + o.status">{{ o.status }}</span>
+              <strong class="total">{{ o.totalPrice | currency:'EUR' }}</strong>
             </div>
-          }
-        </article>
-      } @empty {
-        <p class="muted">No orders.</p>
-      }
-    </div>
+
+            <p class="when">
+              {{ o.fulfillmentType === 'PICKUP' ? 'Pick-up' : 'Delivery' }} · {{ o.deliveryDate | date:'mediumDate' }}
+              @if (o.payment; as p) {
+                <span class="muted"> · {{ p.method === 'CARD' ? 'Card' : 'Cash' }}, {{ p.status === 'PAID' ? 'paid' : 'not paid yet' }}</span>
+              }
+            </p>
+
+            <ul class="lines">
+              @for (l of o.lines; track l.id) { <li>{{ l.quantity }}× {{ l.productName }}</li> }
+            </ul>
+
+            @if ((o.payment?.method === 'CASH' && o.payment?.status === 'PENDING' && o.status === 'NEW') || o.status === 'PAID' || o.status === 'READY') {
+              <div class="actions">
+                @if (o.payment?.method === 'CASH' && o.payment?.status === 'PENDING' && o.status === 'NEW') {
+                  <input type="number" min="0" step="0.01" placeholder="Cash given" [name]="'cash' + o.id"
+                         [ngModel]="given()[o.id]" (ngModelChange)="setGiven(o.id, $event)">
+                  <button type="button" class="btn small" (click)="payCash(o)">Book cash payment</button>
+                }
+                @if (o.status === 'PAID') {
+                  <button type="button" class="btn small" (click)="move(o, 'READY')">Mark ready</button>
+                }
+                @if (o.status === 'READY') {
+                  <button type="button" class="btn small" (click)="move(o, 'COMPLETED')">Mark completed</button>
+                }
+              </div>
+            }
+          </article>
+        } @empty {
+          <p class="muted">No orders.</p>
+        }
+      </div>
+    }
   `,
   styles: [`
-    .page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.6rem; }
+    .page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.4rem; }
     .page-head h1 { font-size: clamp(2.2rem, 4vw, 3.2rem); line-height: 1; }
     .page-head p { margin: .6rem 0 0; }
 
-    .chips { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 1.6rem; padding-bottom: 1.3rem; border-bottom: 1px solid var(--line); }
+    .tabs { display: flex; gap: 1.6rem; margin-bottom: 1.6rem; border-bottom: 1px solid var(--line); }
+    .tab { border: 0; background: none; font: inherit; font-size: 1rem; padding: .5rem 0; cursor: pointer; color: var(--muted);
+      border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all .15s; }
+    .tab:hover { color: var(--ink); }
+    .tab.active { color: var(--ink); border-bottom-color: var(--brand); }
+
+    .chips { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 1.6rem; }
     .chip { border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: .35rem 1rem; cursor: pointer;
       font: inherit; font-size: .82rem; color: var(--ink); transition: all .15s; }
     .chip:hover { border-color: var(--brand); }
@@ -95,6 +116,7 @@ import { Order, OrderStatus } from '../../core/models';
 export class AdminComponent {
   private readonly api = inject(ApiService);
 
+  readonly tab = signal<'orders' | 'reports'>('orders');
   readonly statuses: OrderStatus[] = ['NEW', 'PAID', 'READY', 'COMPLETED', 'CANCELLED'];
   readonly status = signal<'ALL' | OrderStatus>('NEW');
   readonly orders = signal<Order[]>([]);

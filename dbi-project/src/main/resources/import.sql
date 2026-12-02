@@ -10,38 +10,81 @@ insert into flower_shop.address (id, street, city, zip, customer_id) values (1, 
 insert into flower_shop.address (id, street, city, zip, customer_id) values (2, 'Beispielgasse 4', 'Linz', '4040', 2);
 
 -- Products (abstract base with JOINED inheritance: flower / accessory / bouquet)
-insert into flower_shop.product (id, name, price, active, version) values (1, 'Sonnenblume', 12.50, true, 0);
-insert into flower_shop.product (id, name, price, active, version) values (2, 'Tulpe', 8.75, true, 0);
-insert into flower_shop.product (id, name, price, active, version) values (3, 'Stiefmütterchen', 15.00, true, 0);
+-- ids 1-3 are intentionally unused (the old Sonnenblume / Tulpe / Stiefmütterchen were removed)
 insert into flower_shop.product (id, name, price, active, version) values (4, 'Blumenvase', 19.90, true, 0);
 insert into flower_shop.product (id, name, price, active, version) values (5, 'Geburtstagsstrauß', 45.00, true, 0);
 
+insert into flower_shop.product (id, name, price, active, version) values (6, 'Red Rose', 3.50, true, 0);
+insert into flower_shop.product (id, name, price, active, version) values (7, 'White Rose', 3.50, true, 0);
+insert into flower_shop.product (id, name, price, active, version) values (8, 'Pink Peony', 5.90, true, 0);
+insert into flower_shop.product (id, name, price, active, version) values (9, 'Coral Peony', 6.20, true, 0);
+insert into flower_shop.product (id, name, price, active, version) values (10, 'Yellow Tulip', 2.40, true, 0);
+insert into flower_shop.product (id, name, price, active, version) values (11, 'Pink Tulip', 2.40, true, 0);
+insert into flower_shop.product (id, name, price, active, version) values (12, 'White Lily', 4.80, true, 0);
+insert into flower_shop.product (id, name, price, active, version) values (13, 'Orange Lily', 4.80, true, 0);
+insert into flower_shop.product (id, name, price, active, version) values (14, 'Purple Sweet Pea', 1.90, true, 0);
+insert into flower_shop.product (id, name, price, active, version) values (15, 'Pink Sweet Pea', 1.90, true, 0);
+insert into flower_shop.product (id, name, price, active, version) values (16, 'Baby''s Breath', 1.50, true, 0);
+insert into flower_shop.product (id, name, price, active, version) values (17, 'Feverfew', 1.20, true, 0);
+
+-- Extra accessories
+insert into flower_shop.product (id, name, price, active, version) values (18, 'Ceramic Vase', 24.90, true, 0);
+insert into flower_shop.product (id, name, price, active, version) values (19, 'Tall Glass Vase', 29.90, true, 0);
+insert into flower_shop.product (id, name, price, active, version) values (20, 'Mini Bud Vase', 8.90, true, 0);
+insert into flower_shop.product (id, name, price, active, version) values (21, 'Silk Ribbon Lavender', 3.50, true, 0);
+insert into flower_shop.product (id, name, price, active, version) values (22, 'Satin Ribbon White', 2.50, true, 0);
+insert into flower_shop.product (id, name, price, active, version) values (23, 'Jute Ribbon Natural', 2.90, true, 0);
+insert into flower_shop.product (id, name, price, active, version) values (24, 'Velvet Ribbon Blush', 4.20, true, 0);
+
 -- Flowers (specialization of product, stock of stems)
-insert into flower_shop.flower (id, color, stock) values (1, 'YELLOW', 25);
-insert into flower_shop.flower (id, color, stock) values (2, 'RED', 10);
-insert into flower_shop.flower (id, color, stock) values (3, 'PINK', 5);
+insert into flower_shop.flower (id, color, stock) values (6, 'RED', 60);
+insert into flower_shop.flower (id, color, stock) values (7, 'WHITE', 40);
+insert into flower_shop.flower (id, color, stock) values (8, 'PINK', 25);
+insert into flower_shop.flower (id, color, stock) values (9, 'ORANGE', 4);
+insert into flower_shop.flower (id, color, stock) values (10, 'YELLOW', 80);
+insert into flower_shop.flower (id, color, stock) values (11, 'PINK', 70);
+insert into flower_shop.flower (id, color, stock) values (12, 'WHITE', 30);
+insert into flower_shop.flower (id, color, stock) values (13, 'ORANGE', 30);
+insert into flower_shop.flower (id, color, stock) values (14, 'PURPLE', 50);
+insert into flower_shop.flower (id, color, stock) values (15, 'PINK', 50);
+insert into flower_shop.flower (id, color, stock) values (16, 'WHITE', 100);
+insert into flower_shop.flower (id, color, stock) values (17, 'WHITE', 100);
 
 -- Accessories (specialization of product, no stock)
 insert into flower_shop.accessory (id, type) values (4, 'VASE');
+insert into flower_shop.accessory (id, type) values (18, 'VASE');
+insert into flower_shop.accessory (id, type) values (19, 'VASE');
+insert into flower_shop.accessory (id, type) values (20, 'VASE');
+insert into flower_shop.accessory (id, type) values (21, 'RIBBON');
+insert into flower_shop.accessory (id, type) values (22, 'RIBBON');
+insert into flower_shop.accessory (id, type) values (23, 'RIBBON');
+insert into flower_shop.accessory (id, type) values (24, 'RIBBON');
 
 -- Bouquets (specialization of product, template flag) with bouquet items (composite key)
+-- Geburtstagsstrauß: 5 Red Rose + 2 Pink Peony + 2 White Lily + 1 Purple Sweet Pea + 2 Baby's Breath + 1 Feverfew = 45.00
 insert into flower_shop.bouquet (id, template) values (5, true);
-insert into flower_shop.bouquet_item (bouquet_id, flower_id, quantity) values (5, 1, 3);
+insert into flower_shop.bouquet_item (bouquet_id, flower_id, quantity) values (5, 6, 5);
+insert into flower_shop.bouquet_item (bouquet_id, flower_id, quantity) values (5, 8, 2);
+insert into flower_shop.bouquet_item (bouquet_id, flower_id, quantity) values (5, 12, 2);
+insert into flower_shop.bouquet_item (bouquet_id, flower_id, quantity) values (5, 14, 1);
+insert into flower_shop.bouquet_item (bouquet_id, flower_id, quantity) values (5, 16, 2);
+insert into flower_shop.bouquet_item (bouquet_id, flower_id, quantity) values (5, 17, 1);
 
 -- Orders with lines and payments
-insert into flower_shop.payment (id, amount, status, paid_at, dtype, card_holder, last4digits, amount_given, change_returned) values (1, 17.50, 'PENDING', null, 'CASH', null, null, null, null);
+-- order 1: 2 x Yellow Tulip (2 x 2.40 = 4.80)
+insert into flower_shop.payment (id, amount, status, paid_at, dtype, card_holder, last4digits, amount_given, change_returned) values (1, 4.80, 'PENDING', null, 'CASH', null, null, null, null);
 insert into flower_shop.payment (id, amount, status, paid_at, dtype, card_holder, last4digits, amount_given, change_returned) values (2, 45.00, 'PAID', '2026-11-28 15:00:00', 'CARD', 'Erika Mustermann', '1234', null, null);
 
 insert into flower_shop.orders (id, order_date, status, fulfillment_type, delivery_date, customer_id, delivery_address_id, payment_id) values (1, '2026-11-30 10:15:00', 'NEW', 'PICKUP', '2026-12-04', 1, null, 1);
 insert into flower_shop.orders (id, order_date, status, fulfillment_type, delivery_date, customer_id, delivery_address_id, payment_id) values (2, '2026-11-28 14:30:00', 'PAID', 'DELIVERY', '2026-12-06', 2, 2, 2);
 
-insert into flower_shop.order_line (id, order_id, product_id, quantity, unit_price) values (1, 1, 2, 2, 8.75);
+insert into flower_shop.order_line (id, order_id, product_id, quantity, unit_price) values (1, 1, 10, 2, 2.40);
 insert into flower_shop.order_line (id, order_id, product_id, quantity, unit_price) values (2, 2, 5, 1, 45.00);
 
 -- Reset sequences so that runtime-generated ids do not collide with the seed data
 alter sequence flower_shop.customer_seq restart with 3;
 alter sequence flower_shop.address_seq restart with 3;
-alter sequence flower_shop.product_seq restart with 6;
+alter sequence flower_shop.product_seq restart with 25;
 alter sequence flower_shop.orders_seq restart with 3;
 alter sequence flower_shop.order_line_seq restart with 3;
 alter sequence flower_shop.payment_seq restart with 3;
